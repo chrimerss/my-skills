@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# nature-skills is versioned in its own repo (github.com/chrimerss/nature-skills)
+nature-skills/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Editors
+.vscode/
+.idea/

@@ -1,0 +1,272 @@
+/* ==========================================================================
+   Academic Simplicity Theme — CU Boulder  (v2)
+   reveal.js decks, 1920 x 1080 (16:9, 13.33 x 7.5 in).
+   Design intent: quiet, generous whitespace, one idea per slide, strong type
+   hierarchy in CU colors. Adds a chapter ROADMAP (stepper) across the top with
+   a "you are here" highlight, and gentle staggered entrance animations.
+   Motion is calm by design — it should feel considered, never flashy.
+   ========================================================================== */
+
+:root {
+  --cu-white:  #FFFFFF; /* background */
+  --cu-gray:   #565A5C; /* Level 1 — titles */
+  --cu-gold:   #CFB87C; /* Level 2 — subheadings, accents, current step */
+  --cu-black:  #000000; /* Level 3 — body text */
+  --rail:      #E6E6E6; /* roadmap track (untraveled) */
+  --muted:     #B0B0B0; /* upcoming step text/dots */
+
+  --banner-h:  96px;    /* banner strip height */
+  --roadmap-h: 100px;   /* roadmap strip height */
+  --pad-x:     120px;   /* left/right content margin */
+  --pad-top:   156px;   /* top margin (clears the roadmap) */
+
+  /* Motion — ease-out-expo gives a soft, decelerating settle. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur:  0.6s;
+}
+
+/* ---- Canvas ------------------------------------------------------------- */
+.reveal {
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--cu-black);
+  font-size: 32px;            /* body baseline ≈ 24pt */
+  font-weight: 400;
+}
+.reveal .slides { text-align: left; }
+.reveal .slides section {
+  background: var(--cu-white);
+  height: 1080px;
+  box-sizing: border-box;
+  padding: var(--pad-top) var(--pad-x) calc(var(--banner-h) + 40px) var(--pad-x);
+}
+
+/* ---- Type hierarchy ----------------------------------------------------- */
+.reveal h1 {                 /* Level 1 — titles */
+  color: var(--cu-gray);
+  font-size: 54px;           /* ≈ 40pt */
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0 0 0.5em 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.reveal h2 {                 /* Level 2 — subheadings */
+  color: var(--cu-gold);
+  font-size: 40px;           /* ≈ 30pt */
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 0.6em 0;
+}
+.reveal h3 { color: var(--cu-gray); font-size: 34px; font-weight: 700; margin: 0 0 0.5em 0; }
+.reveal p, .reveal li {       /* Level 3 — body */
+  color: var(--cu-black);
+  font-size: 32px;           /* ≈ 24pt floor */
+  line-height: 1.4;
+}
+.reveal ul, .reveal ol { margin-left: 1.1em; }
+.reveal li { margin-bottom: 0.45em; }
+.reveal strong { color: var(--cu-gray); font-weight: 700; }
+.reveal em { color: var(--cu-black); font-style: italic; }
+.reveal a { color: var(--cu-gold); text-decoration: none; border-bottom: 2px solid var(--cu-gold); }
+
+/* Short gold rule under a title: add class="ruled" to an <h1>. */
+.reveal h1.ruled { padding-bottom: 0.28em; border-bottom: 4px solid var(--cu-gold); display: inline-block; }
+
+/* ======================================================================
+   ROADMAP (top of every content slide)
+   A horizontal stepper of the deck's chapters. The current chapter is
+   highlighted; earlier chapters read as "done"; a gold rail fills to
+   your position. Built once from each slide's data-chapter, then updated
+   on slide change (see template script).
+   ====================================================================== */
+/* Positioned inside reveal's scaled stage (.slides is 1920x1080 and scales to
+   fit the window), so the chrome always tracks the slide and never overflows
+   the browser window on non-16:9 screens. */
+.reveal .roadmap {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: var(--roadmap-h);
+  display: flex; align-items: center;
+  padding: 0 var(--pad-x);
+  background: var(--cu-white);
+  border-bottom: 1px solid #f0f0f0;
+  z-index: 40;
+  --rm-progress: 0%;
+}
+.reveal .roadmap-track { position: relative; display: flex; width: 100%; }
+/* untraveled rail + traveled (gold) fill, centered on the dots */
+.reveal .roadmap-track::before,
+.reveal .roadmap-track::after {
+  content: ""; position: absolute; top: 18px; height: 3px; border-radius: 2px;
+}
+.reveal .roadmap-track::before { left: 0; right: 0; background: var(--rail); }
+.reveal .roadmap-track::after  { left: 0; width: var(--rm-progress); background: var(--cu-gold); transition: width var(--dur) var(--ease); }
+
+.reveal .rm-step {
+  position: relative; z-index: 1; flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+}
+.reveal .rm-dot {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--rail);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 17px; font-weight: 700;
+  transition: all 0.4s var(--ease);
+}
+.reveal .rm-label {
+  font-size: 17px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--muted); text-align: center; max-width: 260px; line-height: 1.15;
+  transition: color 0.4s var(--ease);
+}
+/* completed chapters */
+.reveal .rm-step.done .rm-dot   { background: var(--cu-gold); border-color: var(--cu-gold); color: #fff; }
+.reveal .rm-step.done .rm-label { color: var(--cu-gray); }
+/* current chapter — "you are here" */
+.reveal .rm-step.current .rm-dot {
+  border-color: var(--cu-gold); color: var(--cu-gray);
+  transform: scale(1.18); box-shadow: 0 0 0 6px rgba(207,184,124,0.20);
+}
+.reveal .rm-step.current .rm-label { color: var(--cu-gold); }
+
+/* ---- Banner (bottom of every slide) ------------------------------------- */
+/* Also inside the scaled stage — see the roadmap note above. */
+.reveal .deck-banner {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: var(--banner-h); z-index: 40; pointer-events: none;
+  background: var(--cu-white);
+}
+.reveal .deck-banner img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+
+/* ======================================================================
+   ENTRANCE ANIMATIONS
+   Elements with .anim (and list items) rise + fade in when their slide
+   becomes active, staggered so the eye reads top-to-bottom. Re-triggers
+   each time you return to the slide. Respects reduced-motion.
+   ====================================================================== */
+@keyframes rise  { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes left  { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes pop   { from { opacity: 0; transform: scale(0.94); }       to { opacity: 1; transform: none; } }
+@keyframes blurin{ from { opacity: 0; filter: blur(10px); }           to { opacity: 1; filter: blur(0); } }
+
+.reveal section.present .anim        { animation: rise  var(--dur) var(--ease) both; }
+.reveal section.present .anim-left   { animation: left  var(--dur) var(--ease) both; }
+.reveal section.present .anim-scale  { animation: pop   var(--dur) var(--ease) both; }
+.reveal section.present .anim-blur   { animation: blurin 0.8s var(--ease) both; }
+
+/* Stagger direct .anim children */
+.reveal section.present .anim:nth-child(1) { animation-delay: 0.06s; }
+.reveal section.present .anim:nth-child(2) { animation-delay: 0.16s; }
+.reveal section.present .anim:nth-child(3) { animation-delay: 0.26s; }
+.reveal section.present .anim:nth-child(4) { animation-delay: 0.36s; }
+.reveal section.present .anim:nth-child(5) { animation-delay: 0.46s; }
+.reveal section.present .anim:nth-child(6) { animation-delay: 0.56s; }
+
+/* Bullets reveal sequentially — the editorial, one-point-at-a-time feel */
+.reveal section.present ul.anim li,
+.reveal section.present ol.anim li { animation: rise 0.5s var(--ease) both; }
+.reveal section.present .anim li:nth-child(1) { animation-delay: 0.18s; }
+.reveal section.present .anim li:nth-child(2) { animation-delay: 0.30s; }
+.reveal section.present .anim li:nth-child(3) { animation-delay: 0.42s; }
+.reveal section.present .anim li:nth-child(4) { animation-delay: 0.54s; }
+.reveal section.present .anim li:nth-child(5) { animation-delay: 0.66s; }
+.reveal section.present .anim li:nth-child(6) { animation-delay: 0.78s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal section.present .anim,
+  .reveal section.present .anim-left,
+  .reveal section.present .anim-scale,
+  .reveal section.present .anim-blur,
+  .reveal section.present .anim li { animation: none !important; }
+  .reveal .roadmap-track::after { transition: none; }
+}
+
+/* ---- Slide layouts ------------------------------------------------------ */
+/* Title slide: centered, no roadmap. class="title-slide" */
+.reveal section.title-slide { display: flex; flex-direction: column; justify-content: center; text-align: center; padding-top: 60px; }
+.reveal section.title-slide h1 { color: var(--cu-gray); font-size: 64px; }
+.reveal section.title-slide h2 { color: var(--cu-gold); font-size: 36px; font-weight: 400; }
+.reveal section.title-slide .meta { color: var(--cu-black); font-size: 28px; margin-top: 1.2em; line-height: 1.5; }
+
+/* Section divider: announces a chapter. class="section-divider" */
+.reveal section.section-divider { display: flex; flex-direction: column; justify-content: center; }
+.reveal section.section-divider .kicker { color: var(--cu-gold); font-size: 30px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.3em; }
+.reveal section.section-divider h1 { color: var(--cu-gray); font-size: 60px; border-bottom: 5px solid var(--cu-gold); padding-bottom: 0.25em; display: inline-block; }
+
+/* Two-column layout: wrap two blocks in <div class="cols"> */
+.reveal .cols { display: flex; gap: 60px; align-items: flex-start; }
+.reveal .cols > * { flex: 1; min-width: 0; }
+
+/* Figures */
+.reveal figure { margin: 0; }
+.reveal figure img { max-height: 600px; width: auto; display: block; margin: 0 auto; }
+.reveal figcaption { color: var(--cu-gray); font-size: 22px; margin-top: 0.5em; text-align: center; }
+
+/* Tables */
+.reveal table { border-collapse: collapse; font-size: 28px; }
+.reveal table th { color: var(--cu-gray); border-bottom: 3px solid var(--cu-gold); padding: 0.4em 0.8em; text-align: left; }
+.reveal table td { color: var(--cu-black); border-bottom: 1px solid #ddd; padding: 0.4em 0.8em; }
+
+/* Source line + slide number sit just above the banner */
+.reveal .source { position: absolute; left: var(--pad-x); bottom: calc(var(--banner-h) + 8px); color: var(--cu-gray); font-size: 18px; }
+.reveal .slide-number { background: transparent; color: var(--cu-gray); font-size: 18px; right: var(--pad-x); bottom: calc(var(--banner-h) + 8px); }
+
+/* ======================================================================
+   COMPONENTS  (consulting-grade layout kit, adapted to the CU palette)
+   Elevation comes from a faint gold tint + a thin border + rounded
+   corners — never drop shadows. The single accent (gold) carries every
+   emphasis moment; big numerals stay in gray so they read from the back
+   of the room. Mix and match; keep one component per slide.
+   ====================================================================== */
+:root {
+  --card-bg:     rgba(207, 184, 124, 0.06);
+  --card-border: rgba(207, 184, 124, 0.30);
+  --hair:        rgba(0, 0, 0, 0.10);
+}
+
+/* Eyebrow label (top-left of a content slide) + pill tag (top-right) */
+.reveal .eyebrow { color: var(--cu-gold); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; font-size: 20px; margin-bottom: 0.35em; }
+.reveal .tag { display: inline-block; padding: 6px 18px; border: 1.5px solid var(--card-border); border-radius: 100px; color: var(--cu-gray); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
+
+/* Cards + grids */
+.reveal .card { background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 14px; padding: 28px 30px; }
+.reveal .card h3 { color: var(--cu-gray); margin-bottom: 0.3em; }
+.reveal .card p, .reveal .card li { font-size: 26px; }
+.reveal .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+.reveal .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+/* Stat / metric callout — giant numeral (gray) + gold label */
+.reveal .stat .num { font-size: 88px; font-weight: 700; color: var(--cu-gray); line-height: 1; letter-spacing: -0.02em; }
+.reveal .stat .num .unit { font-size: 40px; color: var(--cu-gold); font-weight: 700; margin-left: 6px; }
+.reveal .stat .stat-label { color: var(--cu-gold); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; font-size: 20px; margin-top: 10px; }
+.reveal .stat .stat-sub { color: var(--cu-black); font-size: 24px; margin-top: 12px; border-top: 1px solid var(--hair); padding-top: 12px; }
+
+/* Numbered insights — leading-zero counters in gold (great for contributions) */
+.reveal ol.insights { list-style: none; margin: 0; padding: 0; counter-reset: ins; }
+.reveal ol.insights li { counter-increment: ins; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start; padding: 20px 0; border-bottom: 1px solid var(--hair); margin: 0; }
+.reveal ol.insights li::before { content: counter(ins, decimal-leading-zero); color: var(--cu-gold); font-weight: 700; font-size: 34px; line-height: 1.1; }
+
+/* Bar ranking — fills animate from 0 to var(--val) when the slide enters */
+.reveal .bars { display: grid; gap: 18px; }
+.reveal .bar-row { display: grid; grid-template-columns: minmax(180px, 26%) 1fr auto; gap: 22px; align-items: center; }
+.reveal .bar-track { height: 18px; background: var(--rail); border-radius: 10px; overflow: hidden; }
+.reveal .bar-fill { height: 100%; width: 0; background: var(--cu-gold); border-radius: 10px; }
+.reveal section:not(.present) .bar-fill { width: 0; }
+.reveal section.present .bar-fill { width: var(--val, 0%); transition: width 0.9s var(--ease); }
+.reveal .bar-val { color: var(--cu-gray); font-weight: 700; }
+
+/* Quote */
+.reveal .quote { position: relative; padding-left: 10px; }
+.reveal .quote::before { content: "\201C"; position: absolute; top: -46px; left: -14px; font-size: 200px; color: var(--cu-gold); opacity: 0.18; font-family: Georgia, 'Times New Roman', serif; line-height: 1; }
+.reveal blockquote { border: none; box-shadow: none; background: none; color: var(--cu-gray); font-size: 44px; font-weight: 400; line-height: 1.3; margin: 0; width: auto; }
+.reveal .quote .attr { color: var(--cu-gold); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; font-size: 22px; margin-top: 26px; }
+
+/* Timeline / process — numbered nodes joined by a rail */
+.reveal .timeline { display: flex; align-items: flex-start; }
+.reveal .tl-step { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; padding: 0 12px; }
+.reveal .tl-step:not(:last-child)::after { content: ""; position: absolute; top: 26px; left: 50%; width: 100%; height: 3px; background: var(--rail); z-index: 0; }
+.reveal .tl-num { width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--cu-gold); color: var(--cu-gray); background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 22px; z-index: 1; }
+.reveal .tl-step h3 { margin-top: 16px; font-size: 26px; }
+.reveal .tl-step p { font-size: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal section.present .bar-fill { transition: none; }
+}
